@@ -1,0 +1,237 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  /* width: 1440px; */
+  display: block; /*как элемент реагирует на разные отступы */
+  margin: 0 auto; /*выравнивание по центру/*/
+  white-space: nowrap;
+  background-color: #24479b;
+}
+.big {
+  font-family: 'Helvetica';
+  font-size: 2.2vw;
+  color: #f2fa54;
+  letter-spacing: -6%;
+}
+.little {
+  font-family: 'Helvetica';
+  font-size: 1.6vw;
+  color: #0f0f4b;
+  letter-spacing: -6%;
+}
+h1 {
+  font-family: 'Pixelta';
+  font-size: 6.6vw;
+  color: #f2fa54;
+  letter-spacing: 0%;
+  /* border-color: #317ef0;
+  border-style: solid;
+  border-width: 0.1vw; */
+}
+.first {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+  padding-left: 2.9vw;
+  padding-top: 2.9vw;
+}
+.header {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 38.4vw;
+  height: 8vw;
+  padding-left: 7.2vw;
+  padding-top: 1.1vw;
+}
+.header2 {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 14.9vw;
+  height: 8vw;
+}
+.second {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+  padding-left: 2.9vw;
+  padding-top: 0.7vw;
+}
+.synth {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 46.2vw;
+  height: 72lvw;
+  padding-left: 7.8vw;
+  padding-top: 5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.7vw;
+}
+.wave {
+  display: flex;
+  flex-direction: column;
+  gap: 1vw;
+}
+.wave .big {
+  padding-left: 9.4vw;
+}
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vw;
+}
+.button,
+.button2 {
+  background-color: #24479b;
+  border-color: #9bc3ff;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 0.7vw;
+  width: 14.9vw;
+  height: 3.6vw;
+  /* padding-left: 5.6vw;
+  padding-top: 0.1vw; */
+  padding-top: 0.7vw;
+
+  align-items: center;
+}
+.row {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+}
+.button:nth-of-type(1) {
+  padding-left: 5.6vw;
+}
+.button:nth-of-type(2) {
+  padding-left: 3.5vw;
+}
+.button2:nth-of-type(1) {
+  padding-left: 3vw;
+}
+.button2:nth-of-type(2) {
+  padding-left: 4.2vw;
+}
+.runner {
+  display: flex;
+  flex-direction: column;
+  gap: 1vw;
+}
+.runback {
+  background-color: #180d38;
+  border-radius: 0.7vw;
+  width: 30.5vw;
+  height: 3.6vw;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.line {
+  position: absolute;
+  height: 0.2vw;
+  background-color: #7194f6;
+  width: 27.6vw;
+  border: none;
+}
+.square {
+  position:;
+  width: 2.2vw;
+  height: 2.4vw;
+  background-color: #24479b;
+  border-color: #9bc3ff;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 0.7vw;
+  position: relative;
+  z-index: 2;
+}
+#runner1 {
+  padding-left: 9.5vw;
+}
+#runner2 {
+  padding-left: 9vw;
+}
+#runner3 {
+  padding-left: 8.2vw;
+}
+#runner4 {
+  padding-left: 9.4vw;
+}
+.pitch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vw;
+}
+.pitch .big {
+  padding-bottom: 0.3vw;
+  padding-left: 12.2vw;
+}
+.buttonlittle {
+  width: 7vw;
+  height: 3.6vw;
+  background-color: #24479b;
+  border-color: #9bc3ff;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 0.7vw;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.buttonbig {
+  height: 3.6vw;
+  width: 30.4vw;
+  background-color: #24479b;
+  border-color: #9bc3ff;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 0.7vw;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.buttonslittle {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+}
+/* Активные кнопки */
+.button.active,
+.button2.active,
+.buttonlittle.active,
+.buttonbig.active {
+  background-color: #f2fa54;
+  border-color: #f2fa54;
+}
+
+/* Курсор для элементов управления */
+.wave .button,
+.wave .button2,
+.pitch .buttonlittle,
+.pitch .buttonbig {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* Перетаскиваемый ползунок */
+.square {
+  cursor: grab;
+  touch-action: none;
+}
+
+.square:active {
+  cursor: grabbing;
+}

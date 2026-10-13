@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Synth</title>
+    <link rel="stylesheet" href="stylesheets/style.css" />
+    <link rel="icon" href="" type="image/x-icon" />
+    <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
+    <script defer src="javascripts/scripts.js"></script>
+  </head>
+  <body>
+    <section class="first">
+      <div class="header">
+        <h1>SYNTH 01\</h1>
+      </div>
+      <div class="header2"></div>
+      <div class="header">
+        <h1>SYNTH 02\</h1>
+      </div>
+    </section>
+    <section class="second">
+      <div class="synth">
+        <div class="wave">
+          <p class="big">WAVEFORM</p>
+          <div class="buttons">
+            <div class="row">
+              <div class="button"><p class="little">SINE</p></div>
+              <div class="button"><p class="little">TRIANGLE</p></div>
+            </div>
+            <div class="row">
+              <div class="button2"><p class="little">SAWTOOTH</p></div>
+              <div class="button2"><p class="little">SQUARE</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner1">DETUNE</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner2">ATTACK</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner3">RELEASE</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner4">VOLUME</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="pitch">
+          <p class="big">PITCH</p>
+          <div class="buttonslittle">
+            <div class="buttonlittle"><p class="little">-2</p></div>
+            <div class="buttonlittle"><p class="little">-1</p></div>
+            <div class="buttonlittle"><p class="little">0</p></div>
+            <div class="buttonlittle"><p class="little">1</p></div>
+          </div>
+          <div class="buttonbig"><p class="little">MUTE</p></div>
+          <div class="buttonbig"><p class="little">SOLO</p></div>
+        </div>
+      </div>
+      <div class="synth">
+        <div class="wave">
+          <p class="big">WAVEFORM</p>
+          <div class="buttons">
+            <div class="row">
+              <div class="button"><p class="little">SINE</p></div>
+              <div class="button"><p class="little">TRIANGLE</p></div>
+            </div>
+            <div class="row">
+              <div class="button2"><p class="little">SAWTOOTH</p></div>
+              <div class="button2"><p class="little">SQUARE</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner1">DETUNE</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner2">ATTACK</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner3">RELEASE</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="runner">
+          <p class="big" id="runner4">VOLUME</p>
+          <div class="runback">
+            <div class="square"></div>
+            <hr class="line" />
+          </div>
+        </div>
+        <div class="pitch">
+          <p class="big">PITCH</p>
+          <div class="buttonslittle">
+            <div class="buttonlittle"><p class="little">-2</p></div>
+            <div class="buttonlittle"><p class="little">-1</p></div>
+            <div class="buttonlittle"><p class="little">0</p></div>
+            <div class="buttonlittle"><p class="little">1</p></div>
+          </div>
+          <div class="buttonbig"><p class="little">MUTE</p></div>
+          <div class="buttonbig"><p class="little">SOLO</p></div>
+        </div>
+      </div>
+    </section>
+    <!-- <section class="third">
+      <h1>drum machine</h1>
+    </section>
+    <section class="four">
+      <div class="text">
+        <p class="big">kick</p>
+        <p class="big">snare</p>
+        <p class="big">hi-hat</p>
+        <p class="big">clap</p>
+      </div>
+      <div class="drums">
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="drumrow">
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+          <div class="buttonlittle"></div>
+        </div>
+        <div class="buttonbig"><p class="big">clear</p></div>
+      </div>
+    </section> -->
+  </body>
+</html>
