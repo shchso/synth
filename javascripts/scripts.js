@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  // AFTERGLOW — Tone.js engine
-  // Tone.js должен подключаться в HTML перед этим файлом.
+  // ==========================================
+  // AFTERGLOW — TONE.JS ENGINE
+  // ==========================================
 
   if (window.afterglow) return;
 
@@ -12,12 +13,9 @@
 
   let audioStarted = false;
   let transportStarted = false;
-  let master, limiter;
+  let master;
+  let limiter;
   let activeSoloPanel = null;
-
-  // Музыкальная последовательность: 108 BPM
-  // Первый синтезатор — мелодия из 32 нот.
-  // Второй синтезатор — басовая партия из 16 нот.
 
   const melodyNotes = [
     69, 72, 76, 72, 69, 64, 67, 64, 69, 72, 77, 72, 69, 65, 64, 65, 67, 72, 76,
@@ -33,6 +31,10 @@
       panel.querySelector(selector)?.textContent.trim().toUpperCase() || ''
     );
   }
+
+  // ==========================================
+  // СОЗДАНИЕ СИНТЕЗАТОРОВ
+  // ==========================================
 
   function makePanel(panel, index) {
     const isA = index === 0;
@@ -52,12 +54,12 @@
       release: 0.3,
       volume: 0.72,
       pitch: 0,
+      pitchSelected: false,
       muted: false,
       solo: false,
       pan: isA ? -0.28 : 0.28,
     };
 
-    // Основной синтезатор
     const synth = new Tone.PolySynth(Tone.Synth, {
       oscillator: {
         type: settings.waveform,
@@ -73,7 +75,6 @@
 
     synth.maxPolyphony = 8;
 
-    // Хорус
     const chorus = new Tone.Chorus({
       frequency: 0.8,
       delayTime: 3.5,
@@ -81,29 +82,21 @@
       wet: 0.16,
     }).start();
 
-    // Эхо
     const delay = new Tone.FeedbackDelay({
       delayTime: '8n.',
       feedback: 0.24,
       wet: 0.14,
     });
 
-    // Реверберация
     const reverb = new Tone.Reverb({
       decay: 2.2,
       preDelay: 0.01,
       wet: 0.12,
     });
 
-    // Панорамирование:
-    // Synth 01 — немного левее.
-    // Synth 02 — немного правее.
     const panner = new Tone.Panner(settings.pan);
-
-    // Громкость канала
     const channelGain = new Tone.Gain(settings.volume);
 
-    // Соединение аудиоэффектов
     synth.chain(chorus, delay, reverb, panner, channelGain, master);
 
     const panelData = {
@@ -126,7 +119,7 @@
     synthPanels.push(panelData);
 
     // ==========================================
-    // WAVEFORM — выбор формы звуковой волны
+    // WAVEFORM
     // ==========================================
 
     waveButtons.forEach((button) => {
@@ -143,26 +136,22 @@
         SQUARE: 'square',
       }[label];
 
+      if (!type) return;
+
       const selectWave = () => {
         settings.waveform = type;
 
-        // Подсвечиваем выбранную форму волны
         waveButtons.forEach((item) => {
           const active = item === button;
 
           item.classList.toggle('active', active);
-
           item.setAttribute('aria-pressed', String(active));
         });
 
         synth.set({
-          oscillator: {
-            type,
-          },
+          oscillator: { type },
         });
 
-        // При первом выборе WAVEFORM активируем PITCH 0,
-        // только если пользователь ещё не выбирал октаву.
         if (!settings.pitchSelected) {
           settings.pitch = 0;
           settings.pitchSelected = true;
@@ -171,7 +160,6 @@
             const active = getText(item, 'p') === '0';
 
             item.classList.toggle('active', active);
-
             item.setAttribute('aria-pressed', String(active));
           });
         }
@@ -190,19 +178,18 @@
       });
     });
 
-    // Изначально ни одна waveform-кнопка не подсвечена
     waveButtons.forEach((button) => {
       button.classList.remove('active');
       button.setAttribute('aria-pressed', 'false');
     });
-    // Изначально ни одна кнопка PITCH не подсвечена
+
     pitchButtons.forEach((button) => {
       button.classList.remove('active');
       button.setAttribute('aria-pressed', 'false');
     });
+
     // ==========================================
-    // RUNNERS — перетаскиваемые ползунки
-    // DETUNE, ATTACK, RELEASE, VOLUME
+    // RUNNERS — ПОЛЗУНКИ
     // ==========================================
 
     runners.forEach((runner) => {
@@ -279,41 +266,31 @@
         handle.style.transform = 'translateY(-50%)';
 
         handle.setAttribute('aria-valuenow', String(v));
-
         handle.setAttribute('aria-valuetext', range.format(v));
 
-        // Показываем значение рядом с названием параметра.
         let output = runner.querySelector('output');
 
         if (!output) {
           output = document.createElement('output');
           output.className = 'control-value';
-
           runner.querySelector('.big')?.appendChild(output);
         }
 
         output.textContent = `  ${range.format(v)}`;
 
-        // Обновляем параметры синтезатора.
         if (range.key === 'detune') {
-          synth.set({
-            detune: v,
-          });
+          synth.set({ detune: v });
         }
 
         if (range.key === 'attack') {
           synth.set({
-            envelope: {
-              attack: v,
-            },
+            envelope: { attack: v },
           });
         }
 
         if (range.key === 'release') {
           synth.set({
-            envelope: {
-              release: v,
-            },
+            envelope: { release: v },
           });
         }
 
@@ -326,7 +303,6 @@
 
       const updateFromPointer = (event) => {
         const rect = track.getBoundingClientRect();
-
         const handleWidth = handle.offsetWidth;
 
         const usableWidth = Math.max(1, rect.width - handleWidth);
@@ -340,14 +316,12 @@
         setValue(range.min + fraction * (range.max - range.min));
       };
 
-      // Перетаскивание квадрата
       handle.addEventListener('pointerdown', async (event) => {
         event.preventDefault();
 
         await ensureAudio();
 
         dragging = true;
-
         handle.setPointerCapture(event.pointerId);
 
         updateFromPointer(event);
@@ -366,16 +340,13 @@
       handle.addEventListener('pointerup', stopDrag);
       handle.addEventListener('pointercancel', stopDrag);
 
-      // Клик по линии перемещает квадрат к месту клика.
       track.addEventListener('pointerdown', async (event) => {
         if (event.target === handle) return;
 
         await ensureAudio();
-
         updateFromPointer(event);
       });
 
-      // Поддержка клавиатуры
       handle.addEventListener('keydown', async (event) => {
         const supportedKeys = [
           'ArrowLeft',
@@ -393,7 +364,6 @@
         await ensureAudio();
 
         const step = (range.max - range.min) / 100;
-
         let value = settings[range.key];
 
         if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
@@ -404,25 +374,19 @@
           value += step;
         }
 
-        if (event.key === 'Home') {
-          value = range.min;
-        }
-
-        if (event.key === 'End') {
-          value = range.max;
-        }
+        if (event.key === 'Home') value = range.min;
+        if (event.key === 'End') value = range.max;
 
         setValue(value);
       });
 
-      // Начальное положение квадрата
       requestAnimationFrame(() => {
         setValue(range.initial);
       });
     });
 
     // ==========================================
-    // PITCH — изменение высоты мелодии
+    // PITCH
     // ==========================================
 
     pitchButtons.forEach((button) => {
@@ -437,12 +401,12 @@
         await ensureAudio();
 
         settings.pitch = Number.isFinite(pitch) ? pitch : 0;
+        settings.pitchSelected = true;
 
         pitchButtons.forEach((item) => {
           const active = item === button;
 
           item.classList.toggle('active', active);
-
           item.setAttribute('aria-pressed', String(active));
         });
       };
@@ -458,7 +422,7 @@
     });
 
     // ==========================================
-    // MUTE и SOLO
+    // MUTE И SOLO
     // ==========================================
 
     panel.querySelectorAll('.pitch .buttonbig').forEach((button) => {
@@ -475,7 +439,6 @@
           settings.muted = !settings.muted;
 
           button.classList.toggle('active', settings.muted);
-
           button.setAttribute('aria-pressed', String(settings.muted));
         } else if (label === 'SOLO') {
           settings.solo = !settings.solo;
@@ -487,7 +450,6 @@
           }
 
           button.classList.toggle('active', settings.solo);
-
           button.setAttribute('aria-pressed', String(settings.solo));
         }
 
@@ -506,7 +468,7 @@
   }
 
   // ==========================================
-  // Управление громкостью и SOLO
+  // ГРОМКОСТЬ И SOLO
   // ==========================================
 
   function updateAudibility() {
@@ -521,15 +483,13 @@
   }
 
   // ==========================================
-  // Создание музыкальных последовательностей
+  // МУЗЫКАЛЬНЫЕ ПОСЛЕДОВАТЕЛЬНОСТИ
   // ==========================================
 
   function createSequences() {
     synthPanels.forEach((data) => {
       const notes = data.isA ? melodyNotes : bassNotes;
-
       const subdivision = data.isA ? '8n' : '4n';
-
       const velocity = data.isA ? 0.16 : 0.22;
 
       data.sequence = new Tone.Sequence(
@@ -541,7 +501,6 @@
             return;
           }
 
-          // Каждый шаг PITCH изменяет высоту на октаву.
           const transposedMidi = midiNote + data.settings.pitch * 12;
 
           const noteName = Tone.Frequency(transposedMidi, 'midi').toNote();
@@ -558,13 +517,12 @@
       );
 
       data.sequence.loop = true;
-
       data.sequence.start(0);
     });
   }
 
   // ==========================================
-  // Запуск аудио после действия пользователя
+  // ЗАПУСК АУДИО
   // ==========================================
 
   async function ensureAudio() {
@@ -572,7 +530,6 @@
       await Tone.start();
 
       Tone.Transport.bpm.value = 108;
-
       Tone.Transport.start();
 
       transportStarted = true;
@@ -585,11 +542,13 @@
   }
 
   // ==========================================
-  // Публичные функции
+  // ПУБЛИЧНОЕ УПРАВЛЕНИЕ
   // ==========================================
 
   window.afterglow = {
     start: ensureAudio,
+
+    getMaster: () => master,
 
     play: async () => {
       await ensureAudio();
@@ -603,12 +562,13 @@
     stop: () => {
       if (audioStarted) {
         Tone.Transport.stop();
-
         transportStarted = false;
 
         synthPanels.forEach(({ synth }) => {
           synth.releaseAll();
         });
+
+        document.dispatchEvent(new CustomEvent('afterglow:stop'));
       }
     },
 
@@ -625,10 +585,10 @@
   };
 
   // ==========================================
-  // Инициализация
+  // ИНИЦИАЛИЗАЦИЯ СИНТЕЗАТОРОВ
   // ==========================================
 
-  function init() {
+  function initSynths() {
     const panels = [...document.querySelectorAll('.synth')];
 
     if (panels.length < 2) {
@@ -636,27 +596,306 @@
       return;
     }
 
-    // Главный канал и ограничитель громкости
     master = new Tone.Gain(0.7);
-
     limiter = new Tone.Limiter(-1);
 
     master.connect(limiter);
-
     limiter.toDestination();
 
-    // Создаём оба синтезатора
     panels.forEach((panel, index) => {
       makePanel(panel, index);
     });
 
-    // Запускаем музыкальные последовательности.
-    // Звук начнётся после первого действия пользователя.
     createSequences();
   }
 
+  // ==========================================
+  // DRUM MACHINE — 8 × 8
+  // ==========================================
+
+  function initDrumMachine() {
+    const drumsContainer = document.querySelector('.drums');
+
+    if (!drumsContainer) {
+      console.warn('Drum Machine: контейнер .drums не найден.');
+      return;
+    }
+
+    if (!master) {
+      console.error('Drum Machine: общий аудиоканал не создан.');
+      return;
+    }
+
+    // Берём только ряды, в которых есть 8 drum-кнопок.
+    // Ряд PLAY/CLEAR сюда не попадёт.
+    const allRows = [...drumsContainer.querySelectorAll('.drumrow')];
+
+    const drumRows = allRows.filter((row) => {
+      return row.querySelectorAll('.buttonlittle').length === 8;
+    });
+
+    if (drumRows.length !== 8) {
+      console.error('Drum Machine: необходимо 8 рядов по 8 кнопок.');
+      return;
+    }
+
+    const buttons = drumRows.map((row) => [
+      ...row.querySelectorAll('.buttonlittle'),
+    ]);
+
+    const playButton = document.querySelector('#drumPlay');
+    const clearButton = document.querySelector('#drumClear');
+
+    if (!playButton || !clearButton) {
+      console.error('Drum Machine: проверь id drumPlay и drumClear.');
+      return;
+    }
+
+    // Матрица паттерна 8 × 8
+    const pattern = Array.from({ length: 8 }, () => Array(8).fill(false));
+
+    // ==========================================
+    // СОЗДАНИЕ БАРАБАННЫХ ИНСТРУМЕНТОВ
+    // ==========================================
+
+    const kick = new Tone.MembraneSynth({
+      pitchDecay: 0.05,
+      octaves: 6,
+      oscillator: {
+        type: 'sine',
+      },
+      envelope: {
+        attack: 0.001,
+        decay: 0.35,
+        sustain: 0,
+      },
+    });
+
+    const snare = new Tone.NoiseSynth({
+      noise: {
+        type: 'white',
+      },
+      envelope: {
+        attack: 0.001,
+        decay: 0.18,
+        sustain: 0,
+      },
+    });
+
+    const hihat = new Tone.MetalSynth({
+      frequency: 250,
+      envelope: {
+        attack: 0.001,
+        decay: 0.07,
+        release: 0.01,
+      },
+      harmonicity: 5.1,
+      modulationIndex: 32,
+      resonance: 4000,
+      octaves: 1.5,
+    });
+
+    const clap = new Tone.NoiseSynth({
+      noise: {
+        type: 'white',
+      },
+      envelope: {
+        attack: 0.001,
+        decay: 0.12,
+        sustain: 0,
+      },
+    });
+
+    // Подключаем барабаны к общему каналу AFTERGLOW
+    kick.connect(master);
+    snare.connect(master);
+    hihat.connect(master);
+    clap.connect(master);
+
+    // Два ряда на каждый инструмент:
+    // 1–2 KICK, 3–4 SNARE,
+    // 5–6 HI-HAT, 7–8 CLAP.
+
+    function playDrum(row, time) {
+      const instrument = Math.floor(row / 2);
+
+      switch (instrument) {
+        case 0:
+          kick.triggerAttackRelease('C1', '8n', time);
+          break;
+
+        case 1:
+          snare.triggerAttackRelease('16n', time);
+          break;
+
+        case 2:
+          hihat.triggerAttackRelease('32n', time);
+          break;
+
+        case 3:
+          clap.triggerAttackRelease('16n', time);
+          break;
+      }
+    }
+
+    // ==========================================
+    // КНОПКИ 8 × 8
+    // ==========================================
+
+    buttons.forEach((row, rowIndex) => {
+      row.forEach((button, stepIndex) => {
+        button.setAttribute('role', 'button');
+        button.setAttribute('tabindex', '0');
+        button.setAttribute('aria-pressed', 'false');
+
+        function toggleStep() {
+          pattern[rowIndex][stepIndex] = !pattern[rowIndex][stepIndex];
+
+          button.classList.toggle('active', pattern[rowIndex][stepIndex]);
+
+          button.setAttribute(
+            'aria-pressed',
+            String(pattern[rowIndex][stepIndex]),
+          );
+        }
+
+        button.addEventListener('click', toggleStep);
+
+        button.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggleStep();
+          }
+        });
+      });
+    });
+
+    // ==========================================
+    // ПОСЛЕДОВАТЕЛЬНОСТЬ ИЗ 8 ШАГОВ
+    // ==========================================
+
+    const steps = Array.from({ length: 8 }, (_, index) => index);
+
+    const drumSequence = new Tone.Sequence(
+      (time, step) => {
+        for (let row = 0; row < 8; row++) {
+          if (pattern[row][step]) {
+            playDrum(row, time);
+          }
+        }
+      },
+      steps,
+      '16n',
+    );
+
+    drumSequence.start(0);
+
+    // ==========================================
+    // PLAY / STOP
+    // ==========================================
+
+    let isPlaying = false;
+
+    const playLabel = playButton.querySelector('p');
+
+    playButton.setAttribute('role', 'button');
+    playButton.setAttribute('tabindex', '0');
+
+    async function togglePlayback() {
+      try {
+        if (!isPlaying) {
+          await window.afterglow.play();
+
+          isPlaying = true;
+          playButton.classList.add('active');
+
+          if (playLabel) {
+            playLabel.textContent = 'STOP';
+          }
+        } else {
+          window.afterglow.stop();
+
+          isPlaying = false;
+          playButton.classList.remove('active');
+
+          if (playLabel) {
+            playLabel.textContent = 'PLAY';
+          }
+        }
+      } catch (error) {
+        console.error('Drum Machine: ошибка воспроизведения.', error);
+      }
+    }
+
+    playButton.addEventListener('click', togglePlayback);
+
+    playButton.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        togglePlayback();
+      }
+    });
+
+    // Если транспорт остановлен другим способом,
+    // возвращаем надпись PLAY.
+    document.addEventListener('afterglow:stop', () => {
+      isPlaying = false;
+      playButton.classList.remove('active');
+
+      if (playLabel) {
+        playLabel.textContent = 'PLAY';
+      }
+    });
+
+    // ==========================================
+    // CLEAR
+    // ==========================================
+
+    clearButton.setAttribute('role', 'button');
+    clearButton.setAttribute('tabindex', '0');
+
+    function clearPattern() {
+      for (let row = 0; row < 8; row++) {
+        for (let step = 0; step < 8; step++) {
+          pattern[row][step] = false;
+
+          buttons[row][step].classList.remove('active');
+
+          buttons[row][step].setAttribute('aria-pressed', 'false');
+        }
+      }
+    }
+
+    clearButton.addEventListener('click', clearPattern);
+
+    clearButton.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        clearPattern();
+      }
+    });
+
+    console.log('AFTERGLOW: Drum Machine 8 × 8 загружена.');
+  }
+
+  // ==========================================
+  // ОБЩАЯ ИНИЦИАЛИЗАЦИЯ
+  // ==========================================
+
+  function init() {
+    if (!window.Tone) {
+      console.error('Tone.js не найден.');
+      return;
+    }
+
+    initSynths();
+    initDrumMachine();
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
+    document.addEventListener('DOMContentLoaded', init, {
+      once: true,
+    });
   } else {
     init();
   }

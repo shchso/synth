@@ -62,6 +62,7 @@ h1 {
   gap: 0.7vw;
   padding-left: 2.9vw;
   padding-top: 0.7vw;
+  position: relative;
 }
 .synth {
   background-color: #0f0f4b;
@@ -234,4 +235,66 @@ h1 {
 
 .square:active {
   cursor: grabbing;
+}
+.third {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 93vw;
+  height: 8vw;
+  margin-left: 2.9vw;
+  margin-top: 0.7vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.four {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 93vw;
+  height: 46.6vw;
+  margin-left: 2.9vw;
+  margin-top: 0.7vw;
+  display: flex;
+  flex-direction: row;
+  gap: 8.3vw;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 6.8vw;
+  padding-left: 6.8vw;
+  padding-top: 6.8vw;
+}
+.drums {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vw;
+  margin-top: 4.6vw;
+}
+.drumrow {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+}
+.buttonmid {
+  height: 3.6vw;
+  width: 22.7vw;
+  background-color: #24479b;
+  border-color: #9bc3ff;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 0.7vw;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.buttonmid .big {
+  color: #0f0f4b;
 }
