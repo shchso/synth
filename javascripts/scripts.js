@@ -16,6 +16,7 @@
   let master;
   let limiter;
   let activeSoloPanel = null;
+  let randomizeDrumPattern = null;
 
   const melodyNotes = [
     69, 72, 76, 72, 69, 64, 67, 64, 69, 72, 77, 72, 69, 65, 64, 65, 67, 72, 76,
@@ -75,6 +76,19 @@
 
     synth.maxPolyphony = 8;
 
+    // Дополнительные точки управления для LFO.
+    const filter = new Tone.Filter({
+      frequency: 8000,
+      type: 'lowpass',
+      rolloff: -12,
+    });
+
+    const vibrato = new Tone.Vibrato({
+      frequency: 2,
+      depth: 0,
+      wet: 1,
+    });
+
     const chorus = new Tone.Chorus({
       frequency: 0.8,
       delayTime: 3.5,
@@ -96,23 +110,48 @@
 
     const panner = new Tone.Panner(settings.pan);
     const channelGain = new Tone.Gain(settings.volume);
+    const lfoGain = new Tone.Gain(1);
 
-    synth.chain(chorus, delay, reverb, panner, channelGain, master);
+    const lfo = new Tone.LFO({
+      frequency: 2,
+      type: 'sine',
+      min: 0,
+      max: 1,
+    });
+
+    synth.chain(
+      filter,
+      vibrato,
+      chorus,
+      delay,
+      reverb,
+      panner,
+      channelGain,
+      lfoGain,
+      master,
+    );
 
     const panelData = {
       panel,
       index,
       settings,
       synth,
+      filter,
+      vibrato,
       chorus,
       delay,
       reverb,
       panner,
       channelGain,
+      lfoGain,
+      lfo,
+      basePan: settings.pan,
+      notes: null,
       waveButtons,
       runners,
       pitchButtons,
       sequence: null,
+      setControlValue: {},
       isA,
     };
 
@@ -299,6 +338,8 @@
         }
       }
 
+      panelData.setControlValue[range.key] = setValue;
+
       let dragging = false;
 
       const updateFromPointer = (event) => {
@@ -412,6 +453,7 @@
       };
 
       button.addEventListener('click', selectPitch);
+      button._afterglowSelectPitch = selectPitch;
 
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -455,7 +497,6 @@
 
         updateAudibility();
       });
-
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -488,7 +529,8 @@
 
   function createSequences() {
     synthPanels.forEach((data) => {
-      const notes = data.isA ? melodyNotes : bassNotes;
+      const notes = [...(data.isA ? melodyNotes : bassNotes)];
+      data.notes = notes;
       const subdivision = data.isA ? '8n' : '4n';
       const velocity = data.isA ? 0.16 : 0.22;
 
@@ -626,8 +668,6 @@
       return;
     }
 
-    // Берём только ряды, в которых есть 8 drum-кнопок.
-    // Ряд PLAY/CLEAR сюда не попадёт.
     const allRows = [...drumsContainer.querySelectorAll('.drumrow')];
 
     const drumRows = allRows.filter((row) => {
@@ -651,19 +691,14 @@
       return;
     }
 
-    // Матрица паттерна 8 × 8
     const pattern = Array.from({ length: 8 }, () => Array(8).fill(false));
 
-    // ==========================================
     // СОЗДАНИЕ БАРАБАННЫХ ИНСТРУМЕНТОВ
-    // ==========================================
 
     const kick = new Tone.MembraneSynth({
       pitchDecay: 0.05,
       octaves: 6,
-      oscillator: {
-        type: 'sine',
-      },
+      oscillator: { type: 'sine' },
       envelope: {
         attack: 0.001,
         decay: 0.35,
@@ -672,9 +707,7 @@
     });
 
     const snare = new Tone.NoiseSynth({
-      noise: {
-        type: 'white',
-      },
+      noise: { type: 'white' },
       envelope: {
         attack: 0.001,
         decay: 0.18,
@@ -696,9 +729,7 @@
     });
 
     const clap = new Tone.NoiseSynth({
-      noise: {
-        type: 'white',
-      },
+      noise: { type: 'white' },
       envelope: {
         attack: 0.001,
         decay: 0.12,
@@ -706,15 +737,10 @@
       },
     });
 
-    // Подключаем барабаны к общему каналу AFTERGLOW
     kick.connect(master);
     snare.connect(master);
     hihat.connect(master);
     clap.connect(master);
-
-    // Два ряда на каждый инструмент:
-    // 1–2 KICK, 3–4 SNARE,
-    // 5–6 HI-HAT, 7–8 CLAP.
 
     function playDrum(row, time) {
       const instrument = Math.floor(row / 2);
@@ -723,24 +749,19 @@
         case 0:
           kick.triggerAttackRelease('C1', '8n', time);
           break;
-
         case 1:
           snare.triggerAttackRelease('16n', time);
           break;
-
         case 2:
           hihat.triggerAttackRelease('32n', time);
           break;
-
         case 3:
           clap.triggerAttackRelease('16n', time);
           break;
       }
     }
 
-    // ==========================================
     // КНОПКИ 8 × 8
-    // ==========================================
 
     buttons.forEach((row, rowIndex) => {
       row.forEach((button, stepIndex) => {
@@ -770,9 +791,7 @@
       });
     });
 
-    // ==========================================
     // ПОСЛЕДОВАТЕЛЬНОСТЬ ИЗ 8 ШАГОВ
-    // ==========================================
 
     const steps = Array.from({ length: 8 }, (_, index) => index);
 
@@ -790,12 +809,9 @@
 
     drumSequence.start(0);
 
-    // ==========================================
     // PLAY / STOP
-    // ==========================================
 
     let isPlaying = false;
-
     const playLabel = playButton.querySelector('p');
 
     playButton.setAttribute('role', 'button');
@@ -809,18 +825,14 @@
           isPlaying = true;
           playButton.classList.add('active');
 
-          if (playLabel) {
-            playLabel.textContent = 'STOP';
-          }
+          if (playLabel) playLabel.textContent = 'STOP';
         } else {
           window.afterglow.stop();
 
           isPlaying = false;
           playButton.classList.remove('active');
 
-          if (playLabel) {
-            playLabel.textContent = 'PLAY';
-          }
+          if (playLabel) playLabel.textContent = 'PLAY';
         }
       } catch (error) {
         console.error('Drum Machine: ошибка воспроизведения.', error);
@@ -836,20 +848,14 @@
       }
     });
 
-    // Если транспорт остановлен другим способом,
-    // возвращаем надпись PLAY.
     document.addEventListener('afterglow:stop', () => {
       isPlaying = false;
       playButton.classList.remove('active');
 
-      if (playLabel) {
-        playLabel.textContent = 'PLAY';
-      }
+      if (playLabel) playLabel.textContent = 'PLAY';
     });
 
-    // ==========================================
     // CLEAR
-    // ==========================================
 
     clearButton.setAttribute('role', 'button');
     clearButton.setAttribute('tabindex', '0');
@@ -860,11 +866,40 @@
           pattern[row][step] = false;
 
           buttons[row][step].classList.remove('active');
-
           buttons[row][step].setAttribute('aria-pressed', 'false');
         }
       }
     }
+
+    // Функция генерации случайного барабанного паттерна.
+
+    randomizeDrumPattern = function () {
+      const probabilities = [0.38, 0.16, 0.1, 0.24, 0.62, 0.34, 0.08, 0.18];
+
+      for (let row = 0; row < 8; row++) {
+        for (let step = 0; step < 8; step++) {
+          let probability = probabilities[row];
+
+          if ((row === 0 || row === 1) && step === 0) {
+            probability = 0.98;
+          }
+
+          if ((row === 2 || row === 3) && (step === 2 || step === 6)) {
+            probability = Math.max(probability, 0.72);
+          }
+
+          if ((row === 4 || row === 5) && step % 2 === 0) {
+            probability = Math.min(0.9, probability + 0.16);
+          }
+
+          const active = Math.random() < probability;
+
+          pattern[row][step] = active;
+          buttons[row][step].classList.toggle('active', active);
+          buttons[row][step].setAttribute('aria-pressed', String(active));
+        }
+      }
+    };
 
     clearButton.addEventListener('click', clearPattern);
 
@@ -876,6 +911,598 @@
     });
 
     console.log('AFTERGLOW: Drum Machine 8 × 8 загружена.');
+  }
+  // ==========================================
+  // LFO + RANDOMIZER
+  // ==========================================
+
+  function initModulationAndRandomizer() {
+    const lfoPanel = document.querySelector('.six .lfo1');
+    const randomizerPanel = document.querySelector('.six .randomizer1');
+
+    if (!lfoPanel && !randomizerPanel) return;
+
+    // ---------- LFO: выбор синтезатора ----------
+
+    const chooseButtons = lfoPanel
+      ? [...lfoPanel.querySelectorAll('.choose .button, .choose .button2')]
+      : [];
+
+    let selectedLfoPanel = synthPanels[0] || null;
+    let selectedTarget = 'VOLUME';
+    let selectedWave = 'sine';
+    let lfoEnabled = false;
+    let lfoRate = 2;
+    let lfoDepth = 0.35;
+    const lfoControlSetters = {};
+
+    function setActive(buttons, selected) {
+      buttons.forEach((button) => {
+        const active = button === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function bindButton(button, callback) {
+      button.setAttribute('role', 'button');
+      button.setAttribute('tabindex', '0');
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', callback);
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          button.click();
+        }
+      });
+    }
+
+    function disconnectLfo(data) {
+      if (!data) return;
+      try {
+        data.lfo.disconnect();
+      } catch (error) {
+        // LFO может быть ещё не подключён.
+      }
+    }
+
+    function updateLfoRange(data) {
+      if (!data) return;
+
+      const depth = clamp(lfoDepth, 0, 1);
+      const basePan = data.basePan;
+
+      if (selectedTarget === 'VOLUME') {
+        data.lfo.min = 1 - depth * 0.85;
+        data.lfo.max = 1;
+      } else if (selectedTarget === 'PAN') {
+        data.lfo.min = clamp(basePan - depth * 0.72, -1, 1);
+        data.lfo.max = clamp(basePan + depth * 0.72, -1, 1);
+      } else if (selectedTarget === 'FILTER') {
+        data.lfo.min = Math.max(200, 8000 - depth * 7800);
+        data.lfo.max = Math.min(18000, 8000 + depth * 10000);
+      } else if (selectedTarget === 'PITCH') {
+        data.lfo.min = -depth * 50;
+        data.lfo.max = depth * 50;
+      }
+    }
+
+    function connectLfoTarget() {
+      if (!selectedLfoPanel) return;
+
+      synthPanels.forEach((data) => {
+        disconnectLfo(data);
+        data.lfo.stop();
+        data.vibrato.depth = 0;
+      });
+
+      const data = selectedLfoPanel;
+      data.lfo.type = selectedWave;
+      data.lfo.frequency.rampTo(lfoRate, 0.05);
+      updateLfoRange(data);
+
+      if (selectedTarget === 'PITCH') {
+        const detuneTarget = data.synth.detune;
+
+        if (detuneTarget && typeof detuneTarget.connect === 'function') {
+          data.lfo.connect(detuneTarget);
+          data.vibrato.depth = 0;
+        } else {
+          data.vibrato.frequency.rampTo(lfoRate, 0.05);
+          data.vibrato.depth = clamp(lfoDepth * 0.5, 0, 0.5);
+          if ('type' in data.vibrato) data.vibrato.type = selectedWave;
+        }
+      } else if (selectedTarget === 'VOLUME') {
+        data.lfo.connect(data.lfoGain.gain);
+      } else if (selectedTarget === 'FILTER') {
+        data.lfo.connect(data.filter.frequency);
+      } else if (selectedTarget === 'PAN') {
+        data.lfo.connect(data.panner.pan);
+      }
+
+      if (lfoEnabled) {
+        data.lfo.start();
+      } else {
+        data.lfo.stop();
+      }
+    }
+
+    if (lfoPanel) {
+      chooseButtons.forEach((button) => {
+        bindButton(button, async () => {
+          await ensureAudio();
+
+          const label = getText(button, 'p');
+          const index = label.includes('02') ? 1 : 0;
+
+          selectedLfoPanel = synthPanels[index] || synthPanels[0];
+
+          setActive(chooseButtons, button);
+          connectLfoTarget();
+        });
+      });
+
+      // ---------- Форма волны LFO ----------
+
+      const lfoWaveButtons = [
+        ...lfoPanel.querySelectorAll('.wave .button, .wave .button2'),
+      ];
+
+      const waveMap = {
+        SINE: 'sine',
+        TRIANGLE: 'triangle',
+        SAWTOOTH: 'sawtooth',
+        SQUARE: 'square',
+      };
+
+      lfoWaveButtons.forEach((button) => {
+        bindButton(button, async () => {
+          await ensureAudio();
+
+          const type = waveMap[getText(button, 'p')];
+          if (!type) return;
+
+          selectedWave = type;
+          setActive(lfoWaveButtons, button);
+          connectLfoTarget();
+        });
+      });
+
+      // ---------- Цель модуляции ----------
+
+      const targetButtons = [
+        ...lfoPanel.querySelectorAll('.target .button, .target .button2'),
+      ];
+
+      targetButtons.forEach((button) => {
+        bindButton(button, async () => {
+          await ensureAudio();
+
+          const target = getText(button, 'p');
+
+          if (!['VOLUME', 'PITCH', 'FILTER', 'PAN'].includes(target)) {
+            return;
+          }
+
+          selectedTarget = target;
+          setActive(targetButtons, button);
+          connectLfoTarget();
+        });
+      });
+
+      // ---------- Ползунки RATE и DEPTH ----------
+
+      const lfoRunners = [...lfoPanel.querySelectorAll('.runner')];
+
+      const lfoRanges = [
+        { key: 'rate', min: 0.1, max: 12, initial: lfoRate },
+        { key: 'depth', min: 0, max: 1, initial: lfoDepth },
+      ];
+
+      lfoRunners.forEach((runner, index) => {
+        const range = lfoRanges[index];
+        if (!range) return;
+
+        const track = runner.querySelector('.runback');
+        const handle = runner.querySelector('.square');
+
+        if (!track || !handle) return;
+
+        handle.setAttribute('role', 'slider');
+        handle.setAttribute('tabindex', '0');
+        handle.setAttribute('aria-label', range.key.toUpperCase());
+        handle.setAttribute('aria-valuemin', String(range.min));
+        handle.setAttribute('aria-valuemax', String(range.max));
+        handle.style.touchAction = 'none';
+
+        function setValue(value) {
+          const next = clamp(value, range.min, range.max);
+
+          if (range.key === 'rate') {
+            lfoRate = next;
+          } else {
+            lfoDepth = next;
+          }
+
+          const fraction = (next - range.min) / (range.max - range.min);
+          const maxTravel = Math.max(0, track.clientWidth - handle.offsetWidth);
+
+          handle.style.position = 'absolute';
+          handle.style.left = `${fraction * maxTravel}px`;
+          handle.style.top = '50%';
+          handle.style.transform = 'translateY(-50%)';
+
+          handle.setAttribute('aria-valuenow', String(next));
+
+          if (selectedLfoPanel) {
+            selectedLfoPanel.lfo.frequency.rampTo(lfoRate, 0.05);
+            selectedLfoPanel.vibrato.frequency.rampTo(lfoRate, 0.05);
+
+            if (selectedTarget === 'PITCH') {
+              selectedLfoPanel.vibrato.depth = clamp(lfoDepth * 0.5, 0, 0.5);
+            }
+
+            updateLfoRange(selectedLfoPanel);
+            if (lfoEnabled) connectLfoTarget();
+          }
+        }
+
+        lfoControlSetters[range.key] = setValue;
+
+        let dragging = false;
+
+        const updateFromPointer = (event) => {
+          const rect = track.getBoundingClientRect();
+          const usableWidth = Math.max(1, rect.width - handle.offsetWidth);
+
+          const fraction = clamp(
+            (event.clientX - rect.left - handle.offsetWidth / 2) / usableWidth,
+            0,
+            1,
+          );
+
+          setValue(range.min + fraction * (range.max - range.min));
+        };
+
+        handle.addEventListener('pointerdown', async (event) => {
+          event.preventDefault();
+          await ensureAudio();
+
+          dragging = true;
+          handle.setPointerCapture(event.pointerId);
+          updateFromPointer(event);
+        });
+
+        handle.addEventListener('pointermove', (event) => {
+          if (dragging) updateFromPointer(event);
+        });
+
+        const stopDrag = () => {
+          dragging = false;
+        };
+
+        handle.addEventListener('pointerup', stopDrag);
+        handle.addEventListener('pointercancel', stopDrag);
+
+        track.addEventListener('pointerdown', async (event) => {
+          if (event.target === handle) return;
+
+          await ensureAudio();
+          updateFromPointer(event);
+        });
+
+        handle.addEventListener('keydown', async (event) => {
+          const keys = [
+            'ArrowLeft',
+            'ArrowDown',
+            'ArrowRight',
+            'ArrowUp',
+            'Home',
+            'End',
+          ];
+
+          if (!keys.includes(event.key)) return;
+
+          event.preventDefault();
+          await ensureAudio();
+
+          const step = (range.max - range.min) / 100;
+          let value = range.key === 'rate' ? lfoRate : lfoDepth;
+
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+            value -= step;
+          }
+
+          if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+            value += step;
+          }
+
+          if (event.key === 'Home') value = range.min;
+          if (event.key === 'End') value = range.max;
+
+          setValue(value);
+        });
+
+        requestAnimationFrame(() => setValue(range.initial));
+      });
+
+      // ---------- ON / OFF ----------
+
+      const onOffButtons = [...lfoPanel.querySelectorAll('.onoff .buttonbig')];
+
+      onOffButtons.forEach((button) => {
+        bindButton(button, async () => {
+          await ensureAudio();
+
+          const label = getText(button, 'p');
+          lfoEnabled = label === 'ON';
+
+          onOffButtons.forEach((item) => {
+            const active = getText(item, 'p') === (lfoEnabled ? 'ON' : 'OFF');
+
+            item.classList.toggle('active', active);
+            item.setAttribute('aria-pressed', String(active));
+          });
+
+          connectLfoTarget();
+        });
+      });
+    }
+
+    // ---------- RANDOMIZER ----------
+
+    if (randomizerPanel) {
+      const modeButtons = [
+        ...randomizerPanel.querySelectorAll(
+          '.random .buttons .button, .random .buttons .button2',
+        ),
+      ];
+
+      const randomButton = randomizerPanel.querySelector(
+        '.random > .buttonbig',
+      );
+
+      const lockRows = [...randomizerPanel.querySelectorAll('.lock')];
+
+      const lockButtons = lockRows.map((row) =>
+        row.querySelector('.buttonbig'),
+      );
+
+      let randomMode = 'ALL';
+      const locked = [false, false];
+
+      const random = (min, max) => min + Math.random() * (max - min);
+      const pick = (items) => items[Math.floor(Math.random() * items.length)];
+
+      function updateWaveHighlight(data) {
+        data.waveButtons.forEach((button) => {
+          const active =
+            getText(button, 'p') === data.settings.waveform.toUpperCase();
+
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      function randomizeMelody(data) {
+        const pool = data.isA ? melodyNotes : bassNotes;
+        const low = data.isA ? 60 : 36;
+        const high = data.isA ? 81 : 52;
+
+        data.notes = data.notes.map(() => {
+          const candidate = pick(pool);
+          return clamp(Math.round(candidate + random(-2, 2)), low, high);
+        });
+
+        if (data.sequence) {
+          // Tone.Sequence хранит MIDI-ноты как числа.
+          // Заменяем сами числа, не обращаемся к свойству .value.
+          const sequenceEvents = data.sequence.events;
+
+          if (Array.isArray(sequenceEvents)) {
+            data.notes.forEach((note, index) => {
+              if (index < sequenceEvents.length) {
+                sequenceEvents[index] = note;
+              }
+            });
+          } else {
+            console.warn(
+              'AFTERGLOW: не удалось получить массив событий Tone.Sequence.',
+            );
+          }
+        }
+      }
+
+      function randomizeSound(data) {
+        const waveforms = ['sine', 'triangle', 'sawtooth', 'square'];
+
+        data.settings.waveform = pick(waveforms);
+        data.settings.detune = Math.round(random(-35, 35));
+        data.settings.attack = Number(random(0.005, 0.65).toFixed(3));
+        data.settings.release = Number(random(0.12, 2.2).toFixed(2));
+        data.settings.volume = Number(random(0.35, 0.95).toFixed(2));
+        data.settings.pitch = pick([-2, -1, 0, 1]);
+        data.settings.pitchSelected = true;
+
+        data.synth.set({
+          oscillator: { type: data.settings.waveform },
+          detune: data.settings.detune,
+          envelope: {
+            attack: data.settings.attack,
+            release: data.settings.release,
+          },
+        });
+
+        if (data.setControlValue.detune) {
+          data.setControlValue.detune(data.settings.detune);
+        }
+
+        if (data.setControlValue.attack) {
+          data.setControlValue.attack(data.settings.attack);
+        }
+
+        if (data.setControlValue.release) {
+          data.setControlValue.release(data.settings.release);
+        }
+
+        if (data.setControlValue.volume) {
+          data.setControlValue.volume(data.settings.volume);
+        }
+
+        data.pitchButtons.forEach((button) => {
+          const active = Number(getText(button, 'p')) === data.settings.pitch;
+
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+
+        updateWaveHighlight(data);
+        updateAudibility();
+      }
+
+      function randomizeFx(data) {
+        data.chorus.frequency.rampTo(random(0.2, 2.5), 0.08);
+        data.chorus.depth = random(0.1, 0.8);
+        data.chorus.wet.rampTo(random(0.05, 0.4), 0.08);
+
+        data.delay.feedback.rampTo(random(0.12, 0.48), 0.08);
+        data.delay.wet.rampTo(random(0.04, 0.3), 0.08);
+
+        data.reverb.decay = random(1.2, 4.5);
+        data.reverb.wet.rampTo(random(0.05, 0.28), 0.08);
+      }
+
+      function randomizeLfo() {
+        if (!lfoPanel) return;
+
+        const waveButtons = [
+          ...lfoPanel.querySelectorAll('.wave .button, .wave .button2'),
+        ];
+
+        const targetButtons = [
+          ...lfoPanel.querySelectorAll('.target .button, .target .button2'),
+        ];
+
+        const waveMap = {
+          SINE: 'sine',
+          TRIANGLE: 'triangle',
+          SAWTOOTH: 'sawtooth',
+          SQUARE: 'square',
+        };
+
+        const waveButton = pick(waveButtons);
+        const targetButton = pick(targetButtons);
+
+        if (waveButton) {
+          selectedWave = waveMap[getText(waveButton, 'p')] || 'sine';
+          setActive(waveButtons, waveButton);
+        }
+
+        if (targetButton) {
+          selectedTarget = getText(targetButton, 'p');
+          setActive(targetButtons, targetButton);
+        }
+
+        lfoRate = Number(random(0.3, 8).toFixed(2));
+        lfoDepth = Number(random(0.2, 0.95).toFixed(2));
+
+        if (lfoControlSetters.rate) {
+          lfoControlSetters.rate(lfoRate);
+        }
+
+        if (lfoControlSetters.depth) {
+          lfoControlSetters.depth(lfoDepth);
+        }
+
+        connectLfoTarget();
+
+        const onOffButtons = [
+          ...lfoPanel.querySelectorAll('.onoff .buttonbig'),
+        ];
+
+        const onButton = onOffButtons.find(
+          (button) => getText(button, 'p') === 'ON',
+        );
+
+        const offButton = onOffButtons.find(
+          (button) => getText(button, 'p') === 'OFF',
+        );
+
+        lfoEnabled = true;
+
+        if (onButton) setActive(onOffButtons, onButton);
+        if (offButton) offButton.setAttribute('aria-pressed', 'false');
+
+        connectLfoTarget();
+      }
+
+      function runRandomizer() {
+        const targets = synthPanels.filter((data) => !locked[data.index]);
+
+        if (!targets.length) return;
+
+        targets.forEach((data) => {
+          if (randomMode === 'MELODY' || randomMode === 'ALL') {
+            randomizeMelody(data);
+          }
+
+          if (randomMode === 'SOUND' || randomMode === 'ALL') {
+            randomizeSound(data);
+          }
+
+          if (randomMode === 'FX' || randomMode === 'ALL') {
+            randomizeFx(data);
+          }
+        });
+
+        if (randomMode === 'MELODY' || randomMode === 'ALL') {
+          if (typeof randomizeDrumPattern === 'function') {
+            randomizeDrumPattern();
+          }
+        }
+
+        if (randomMode === 'FX' || randomMode === 'ALL') {
+          randomizeLfo();
+        }
+      }
+
+      modeButtons.forEach((button) => {
+        bindButton(button, () => {
+          const mode = getText(button, 'p');
+
+          if (!['MELODY', 'SOUND', 'FX', 'ALL'].includes(mode)) {
+            return;
+          }
+
+          randomMode = mode;
+          setActive(modeButtons, button);
+        });
+      });
+
+      lockButtons.forEach((button, index) => {
+        if (!button) return;
+
+        bindButton(button, () => {
+          locked[index] = !locked[index];
+
+          button.classList.toggle('active', locked[index]);
+          button.setAttribute('aria-pressed', String(locked[index]));
+        });
+      });
+
+      if (randomButton) {
+        bindButton(randomButton, async () => {
+          await ensureAudio();
+
+          randomButton.classList.add('active');
+          randomButton.setAttribute('aria-pressed', 'true');
+
+          runRandomizer();
+        });
+      }
+    }
+
+    console.log('AFTERGLOW: LFO и Randomizer загружены.');
   }
 
   // ==========================================
@@ -889,6 +1516,7 @@
     }
 
     initSynths();
+    initModulationAndRandomizer();
     initDrumMachine();
   }
 

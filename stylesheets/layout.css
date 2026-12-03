@@ -103,8 +103,6 @@ h1 {
   /* padding-left: 5.6vw;
   padding-top: 0.1vw; */
   padding-top: 0.7vw;
-
-  align-items: center;
 }
 .row {
   display: flex;
@@ -297,4 +295,133 @@ h1 {
 }
 .buttonmid .big {
   color: #0f0f4b;
+}
+.lfo {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 30.5vw;
+  height: 8vw;
+  padding-left: 11.1vw;
+  padding-top: 1.1vw;
+}
+.randomizer {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 46.2vw;
+  height: 8vw;
+  padding-left: 7.2vw;
+  padding-top: 1.1vw;
+}
+.five {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+  padding-left: 2.9vw;
+  padding-top: 0.7vw;
+}
+.six {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+  padding-left: 2.9vw;
+  padding-top: 0.7vw;
+  position: relative;
+}
+.lfo1 {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 46.2vw;
+  height: 66vw;
+  padding-left: 7.8vw;
+  padding-top: 5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.7vw;
+}
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 1vw;
+}
+.target .big {
+  padding-left: 11.1vw;
+}
+.target .button:nth-of-type(1) {
+  padding-left: 4.2vw;
+}
+.target .button:nth-of-type(2) {
+  padding-left: 4.9vw;
+}
+.target .button2:nth-of-type(1) {
+  padding-left: 5.1vw;
+}
+.target .button2:nth-of-type(2) {
+  padding-left: 5.7vw;
+}
+.choose {
+  display: flex;
+  flex-direction: row;
+  gap: 0.7vw;
+}
+.choose .button:nth-of-type(1) {
+  padding-left: 3.6vw;
+}
+.onoff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vw;
+}
+#runner5 {
+  padding-left: 12.6vw;
+}
+#runner6 {
+  padding-left: 11.8vw;
+}
+.randomizer1 {
+  background-color: #0f0f4b;
+  border-color: #f2fa54;
+  border-style: solid;
+  border-width: 0.2vw;
+  border-radius: 1.4vw;
+  width: 46.2vw;
+  height: 40vw;
+  padding-left: 7.8vw;
+  padding-top: 5vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.7vw;
+}
+.random {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7vw;
+}
+.lock {
+  display: flex;
+  flex-direction: column;
+  gap: 1vw;
+}
+.lock .big {
+  padding-left: 10.1vw;
+}
+.random .button:nth-of-type(1) {
+  padding-left: 4.2vw;
+}
+.random .button:nth-of-type(2) {
+  padding-left: 4.7vw;
+}
+.random .button2:nth-of-type(1) {
+  padding-left: 6.4vw;
+}
+.random .button2:nth-of-type(2) {
+  padding-left: 5.9vw;
 }
