@@ -45,7 +45,6 @@
     ];
 
     const runners = [...panel.querySelectorAll('.runner')];
-
     const pitchButtons = [...panel.querySelectorAll('.pitch .buttonlittle')];
 
     const settings = {
@@ -76,7 +75,6 @@
 
     synth.maxPolyphony = 8;
 
-    // Дополнительные точки управления для LFO.
     const filter = new Tone.Filter({
       frequency: 8000,
       type: 'lowpass',
@@ -119,6 +117,9 @@
       max: 1,
     });
 
+    const analyser = new Tone.Analyser('waveform', 128);
+    lfoGain.connect(analyser);
+
     synth.chain(
       filter,
       vibrato,
@@ -145,6 +146,7 @@
       channelGain,
       lfoGain,
       lfo,
+      analyser,
       basePan: settings.pan,
       notes: null,
       waveButtons,
@@ -182,7 +184,6 @@
 
         waveButtons.forEach((item) => {
           const active = item === button;
-
           item.classList.toggle('active', active);
           item.setAttribute('aria-pressed', String(active));
         });
@@ -197,7 +198,6 @@
 
           pitchButtons.forEach((item) => {
             const active = getText(item, 'p') === '0';
-
             item.classList.toggle('active', active);
             item.setAttribute('aria-pressed', String(active));
           });
@@ -275,7 +275,6 @@
       };
 
       const range = ranges[label];
-
       if (!range) return;
 
       handle.setAttribute('role', 'slider');
@@ -283,20 +282,15 @@
       handle.setAttribute('aria-label', label);
       handle.setAttribute('aria-valuemin', String(range.min));
       handle.setAttribute('aria-valuemax', String(range.max));
-
       handle.style.touchAction = 'none';
 
-      if (line) {
-        line.style.pointerEvents = 'none';
-      }
+      if (line) line.style.pointerEvents = 'none';
 
       function setValue(value) {
         const v = clamp(value, range.min, range.max);
-
         settings[range.key] = v;
 
         const fraction = (v - range.min) / (range.max - range.min);
-
         const maxTravel = Math.max(0, track.clientWidth - handle.offsetWidth);
 
         handle.style.position = 'absolute';
@@ -322,15 +316,11 @@
         }
 
         if (range.key === 'attack') {
-          synth.set({
-            envelope: { attack: v },
-          });
+          synth.set({ envelope: { attack: v } });
         }
 
         if (range.key === 'release') {
-          synth.set({
-            envelope: { release: v },
-          });
+          synth.set({ envelope: { release: v } });
         }
 
         if (range.key === 'volume') {
@@ -345,7 +335,6 @@
       const updateFromPointer = (event) => {
         const rect = track.getBoundingClientRect();
         const handleWidth = handle.offsetWidth;
-
         const usableWidth = Math.max(1, rect.width - handleWidth);
 
         const fraction = clamp(
@@ -359,19 +348,15 @@
 
       handle.addEventListener('pointerdown', async (event) => {
         event.preventDefault();
-
         await ensureAudio();
 
         dragging = true;
         handle.setPointerCapture(event.pointerId);
-
         updateFromPointer(event);
       });
 
       handle.addEventListener('pointermove', (event) => {
-        if (dragging) {
-          updateFromPointer(event);
-        }
+        if (dragging) updateFromPointer(event);
       });
 
       const stopDrag = () => {
@@ -383,7 +368,6 @@
 
       track.addEventListener('pointerdown', async (event) => {
         if (event.target === handle) return;
-
         await ensureAudio();
         updateFromPointer(event);
       });
@@ -401,29 +385,22 @@
         if (!supportedKeys.includes(event.key)) return;
 
         event.preventDefault();
-
         await ensureAudio();
 
         const step = (range.max - range.min) / 100;
         let value = settings[range.key];
 
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowDown')
           value -= step;
-        }
-
-        if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowUp')
           value += step;
-        }
-
         if (event.key === 'Home') value = range.min;
         if (event.key === 'End') value = range.max;
 
         setValue(value);
       });
 
-      requestAnimationFrame(() => {
-        setValue(range.initial);
-      });
+      requestAnimationFrame(() => setValue(range.initial));
     });
 
     // ==========================================
@@ -446,7 +423,6 @@
 
         pitchButtons.forEach((item) => {
           const active = item === button;
-
           item.classList.toggle('active', active);
           item.setAttribute('aria-pressed', String(active));
         });
@@ -479,7 +455,6 @@
 
         if (label === 'MUTE') {
           settings.muted = !settings.muted;
-
           button.classList.toggle('active', settings.muted);
           button.setAttribute('aria-pressed', String(settings.muted));
         } else if (label === 'SOLO') {
@@ -497,6 +472,7 @@
 
         updateAudibility();
       });
+
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -515,7 +491,6 @@
   function updateAudibility() {
     synthPanels.forEach((data) => {
       const audibleBySolo = !activeSoloPanel || activeSoloPanel === data;
-
       const target =
         data.settings.muted || !audibleBySolo ? 0 : data.settings.volume;
 
@@ -531,6 +506,7 @@
     synthPanels.forEach((data) => {
       const notes = [...(data.isA ? melodyNotes : bassNotes)];
       data.notes = notes;
+
       const subdivision = data.isA ? '8n' : '4n';
       const velocity = data.isA ? 0.16 : 0.22;
 
@@ -539,12 +515,10 @@
           if (
             data.settings.muted ||
             (activeSoloPanel && activeSoloPanel !== data)
-          ) {
+          )
             return;
-          }
 
           const transposedMidi = midiNote + data.settings.pitch * 12;
-
           const noteName = Tone.Frequency(transposedMidi, 'midi').toNote();
 
           data.synth.triggerAttackRelease(
@@ -606,9 +580,7 @@
         Tone.Transport.stop();
         transportStarted = false;
 
-        synthPanels.forEach(({ synth }) => {
-          synth.releaseAll();
-        });
+        synthPanels.forEach(({ synth }) => synth.releaseAll());
 
         document.dispatchEvent(new CustomEvent('afterglow:stop'));
       }
@@ -620,10 +592,7 @@
       }
     },
 
-    getState: () =>
-      synthPanels.map(({ settings }) => ({
-        ...settings,
-      })),
+    getState: () => synthPanels.map(({ settings }) => ({ ...settings })),
   };
 
   // ==========================================
@@ -644,9 +613,7 @@
     master.connect(limiter);
     limiter.toDestination();
 
-    panels.forEach((panel, index) => {
-      makePanel(panel, index);
-    });
+    panels.forEach((panel, index) => makePanel(panel, index));
 
     createSequences();
   }
@@ -693,35 +660,21 @@
 
     const pattern = Array.from({ length: 8 }, () => Array(8).fill(false));
 
-    // СОЗДАНИЕ БАРАБАННЫХ ИНСТРУМЕНТОВ
-
     const kick = new Tone.MembraneSynth({
       pitchDecay: 0.05,
       octaves: 6,
       oscillator: { type: 'sine' },
-      envelope: {
-        attack: 0.001,
-        decay: 0.35,
-        sustain: 0,
-      },
+      envelope: { attack: 0.001, decay: 0.35, sustain: 0 },
     });
 
     const snare = new Tone.NoiseSynth({
       noise: { type: 'white' },
-      envelope: {
-        attack: 0.001,
-        decay: 0.18,
-        sustain: 0,
-      },
+      envelope: { attack: 0.001, decay: 0.18, sustain: 0 },
     });
 
     const hihat = new Tone.MetalSynth({
       frequency: 250,
-      envelope: {
-        attack: 0.001,
-        decay: 0.07,
-        release: 0.01,
-      },
+      envelope: { attack: 0.001, decay: 0.07, release: 0.01 },
       harmonicity: 5.1,
       modulationIndex: 32,
       resonance: 4000,
@@ -730,11 +683,7 @@
 
     const clap = new Tone.NoiseSynth({
       noise: { type: 'white' },
-      envelope: {
-        attack: 0.001,
-        decay: 0.12,
-        sustain: 0,
-      },
+      envelope: { attack: 0.001, decay: 0.12, sustain: 0 },
     });
 
     kick.connect(master);
@@ -761,8 +710,6 @@
       }
     }
 
-    // КНОПКИ 8 × 8
-
     buttons.forEach((row, rowIndex) => {
       row.forEach((button, stepIndex) => {
         button.setAttribute('role', 'button');
@@ -773,7 +720,6 @@
           pattern[rowIndex][stepIndex] = !pattern[rowIndex][stepIndex];
 
           button.classList.toggle('active', pattern[rowIndex][stepIndex]);
-
           button.setAttribute(
             'aria-pressed',
             String(pattern[rowIndex][stepIndex]),
@@ -791,16 +737,12 @@
       });
     });
 
-    // ПОСЛЕДОВАТЕЛЬНОСТЬ ИЗ 8 ШАГОВ
-
     const steps = Array.from({ length: 8 }, (_, index) => index);
 
     const drumSequence = new Tone.Sequence(
       (time, step) => {
         for (let row = 0; row < 8; row++) {
-          if (pattern[row][step]) {
-            playDrum(row, time);
-          }
+          if (pattern[row][step]) playDrum(row, time);
         }
       },
       steps,
@@ -808,8 +750,6 @@
     );
 
     drumSequence.start(0);
-
-    // PLAY / STOP
 
     let isPlaying = false;
     const playLabel = playButton.querySelector('p');
@@ -851,11 +791,8 @@
     document.addEventListener('afterglow:stop', () => {
       isPlaying = false;
       playButton.classList.remove('active');
-
       if (playLabel) playLabel.textContent = 'PLAY';
     });
-
-    // CLEAR
 
     clearButton.setAttribute('role', 'button');
     clearButton.setAttribute('tabindex', '0');
@@ -864,14 +801,11 @@
       for (let row = 0; row < 8; row++) {
         for (let step = 0; step < 8; step++) {
           pattern[row][step] = false;
-
           buttons[row][step].classList.remove('active');
           buttons[row][step].setAttribute('aria-pressed', 'false');
         }
       }
     }
-
-    // Функция генерации случайного барабанного паттерна.
 
     randomizeDrumPattern = function () {
       const probabilities = [0.38, 0.16, 0.1, 0.24, 0.62, 0.34, 0.08, 0.18];
@@ -912,6 +846,7 @@
 
     console.log('AFTERGLOW: Drum Machine 8 × 8 загружена.');
   }
+
   // ==========================================
   // LFO + RANDOMIZER
   // ==========================================
@@ -921,8 +856,6 @@
     const randomizerPanel = document.querySelector('.six .randomizer1');
 
     if (!lfoPanel && !randomizerPanel) return;
-
-    // ---------- LFO: выбор синтезатора ----------
 
     const chooseButtons = lfoPanel
       ? [...lfoPanel.querySelectorAll('.choose .button, .choose .button2')]
@@ -934,6 +867,7 @@
     let lfoEnabled = false;
     let lfoRate = 2;
     let lfoDepth = 0.35;
+
     const lfoControlSetters = {};
 
     function setActive(buttons, selected) {
@@ -948,7 +882,9 @@
       button.setAttribute('role', 'button');
       button.setAttribute('tabindex', '0');
       button.setAttribute('aria-pressed', 'false');
+
       button.addEventListener('click', callback);
+
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -959,6 +895,7 @@
 
     function disconnectLfo(data) {
       if (!data) return;
+
       try {
         data.lfo.disconnect();
       } catch (error) {
@@ -997,8 +934,10 @@
       });
 
       const data = selectedLfoPanel;
+
       data.lfo.type = selectedWave;
       data.lfo.frequency.rampTo(lfoRate, 0.05);
+
       updateLfoRange(data);
 
       if (selectedTarget === 'PITCH') {
@@ -1042,8 +981,6 @@
         });
       });
 
-      // ---------- Форма волны LFO ----------
-
       const lfoWaveButtons = [
         ...lfoPanel.querySelectorAll('.wave .button, .wave .button2'),
       ];
@@ -1068,8 +1005,6 @@
         });
       });
 
-      // ---------- Цель модуляции ----------
-
       const targetButtons = [
         ...lfoPanel.querySelectorAll('.target .button, .target .button2'),
       ];
@@ -1080,17 +1015,13 @@
 
           const target = getText(button, 'p');
 
-          if (!['VOLUME', 'PITCH', 'FILTER', 'PAN'].includes(target)) {
-            return;
-          }
+          if (!['VOLUME', 'PITCH', 'FILTER', 'PAN'].includes(target)) return;
 
           selectedTarget = target;
           setActive(targetButtons, button);
           connectLfoTarget();
         });
       });
-
-      // ---------- Ползунки RATE и DEPTH ----------
 
       const lfoRunners = [...lfoPanel.querySelectorAll('.runner')];
 
@@ -1143,6 +1074,7 @@
             }
 
             updateLfoRange(selectedLfoPanel);
+
             if (lfoEnabled) connectLfoTarget();
           }
         }
@@ -1186,7 +1118,6 @@
 
         track.addEventListener('pointerdown', async (event) => {
           if (event.target === handle) return;
-
           await ensureAudio();
           updateFromPointer(event);
         });
@@ -1209,14 +1140,10 @@
           const step = (range.max - range.min) / 100;
           let value = range.key === 'rate' ? lfoRate : lfoDepth;
 
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowDown')
             value -= step;
-          }
-
-          if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowUp')
             value += step;
-          }
-
           if (event.key === 'Home') value = range.min;
           if (event.key === 'End') value = range.max;
 
@@ -1225,8 +1152,6 @@
 
         requestAnimationFrame(() => setValue(range.initial));
       });
-
-      // ---------- ON / OFF ----------
 
       const onOffButtons = [...lfoPanel.querySelectorAll('.onoff .buttonbig')];
 
@@ -1239,7 +1164,6 @@
 
           onOffButtons.forEach((item) => {
             const active = getText(item, 'p') === (lfoEnabled ? 'ON' : 'OFF');
-
             item.classList.toggle('active', active);
             item.setAttribute('aria-pressed', String(active));
           });
@@ -1249,7 +1173,9 @@
       });
     }
 
-    // ---------- RANDOMIZER ----------
+    // ==========================================
+    // RANDOMIZER
+    // ==========================================
 
     if (randomizerPanel) {
       const modeButtons = [
@@ -1261,7 +1187,6 @@
       const randomButton = randomizerPanel.querySelector(
         '.random > .buttonbig',
       );
-
       const lockRows = [...randomizerPanel.querySelectorAll('.lock')];
 
       const lockButtons = lockRows.map((row) =>
@@ -1278,7 +1203,6 @@
         data.waveButtons.forEach((button) => {
           const active =
             getText(button, 'p') === data.settings.waveform.toUpperCase();
-
           button.classList.toggle('active', active);
           button.setAttribute('aria-pressed', String(active));
         });
@@ -1295,8 +1219,6 @@
         });
 
         if (data.sequence) {
-          // Tone.Sequence хранит MIDI-ноты как числа.
-          // Заменяем сами числа, не обращаемся к свойству .value.
           const sequenceEvents = data.sequence.events;
 
           if (Array.isArray(sequenceEvents)) {
@@ -1333,25 +1255,17 @@
           },
         });
 
-        if (data.setControlValue.detune) {
+        if (data.setControlValue.detune)
           data.setControlValue.detune(data.settings.detune);
-        }
-
-        if (data.setControlValue.attack) {
+        if (data.setControlValue.attack)
           data.setControlValue.attack(data.settings.attack);
-        }
-
-        if (data.setControlValue.release) {
+        if (data.setControlValue.release)
           data.setControlValue.release(data.settings.release);
-        }
-
-        if (data.setControlValue.volume) {
+        if (data.setControlValue.volume)
           data.setControlValue.volume(data.settings.volume);
-        }
 
         data.pitchButtons.forEach((button) => {
           const active = Number(getText(button, 'p')) === data.settings.pitch;
-
           button.classList.toggle('active', active);
           button.setAttribute('aria-pressed', String(active));
         });
@@ -1406,13 +1320,8 @@
         lfoRate = Number(random(0.3, 8).toFixed(2));
         lfoDepth = Number(random(0.2, 0.95).toFixed(2));
 
-        if (lfoControlSetters.rate) {
-          lfoControlSetters.rate(lfoRate);
-        }
-
-        if (lfoControlSetters.depth) {
-          lfoControlSetters.depth(lfoDepth);
-        }
+        if (lfoControlSetters.rate) lfoControlSetters.rate(lfoRate);
+        if (lfoControlSetters.depth) lfoControlSetters.depth(lfoDepth);
 
         connectLfoTarget();
 
@@ -1423,7 +1332,6 @@
         const onButton = onOffButtons.find(
           (button) => getText(button, 'p') === 'ON',
         );
-
         const offButton = onOffButtons.find(
           (button) => getText(button, 'p') === 'OFF',
         );
@@ -1438,41 +1346,29 @@
 
       function runRandomizer() {
         const targets = synthPanels.filter((data) => !locked[data.index]);
-
         if (!targets.length) return;
 
         targets.forEach((data) => {
-          if (randomMode === 'MELODY' || randomMode === 'ALL') {
+          if (randomMode === 'MELODY' || randomMode === 'ALL')
             randomizeMelody(data);
-          }
-
-          if (randomMode === 'SOUND' || randomMode === 'ALL') {
+          if (randomMode === 'SOUND' || randomMode === 'ALL')
             randomizeSound(data);
-          }
-
-          if (randomMode === 'FX' || randomMode === 'ALL') {
-            randomizeFx(data);
-          }
+          if (randomMode === 'FX' || randomMode === 'ALL') randomizeFx(data);
         });
 
         if (randomMode === 'MELODY' || randomMode === 'ALL') {
-          if (typeof randomizeDrumPattern === 'function') {
+          if (typeof randomizeDrumPattern === 'function')
             randomizeDrumPattern();
-          }
         }
 
-        if (randomMode === 'FX' || randomMode === 'ALL') {
-          randomizeLfo();
-        }
+        if (randomMode === 'FX' || randomMode === 'ALL') randomizeLfo();
       }
 
       modeButtons.forEach((button) => {
         bindButton(button, () => {
           const mode = getText(button, 'p');
 
-          if (!['MELODY', 'SOUND', 'FX', 'ALL'].includes(mode)) {
-            return;
-          }
+          if (!['MELODY', 'SOUND', 'FX', 'ALL'].includes(mode)) return;
 
           randomMode = mode;
           setActive(modeButtons, button);
@@ -1506,6 +1402,63 @@
   }
 
   // ==========================================
+  // AUDIO VISUALIZER
+  // ==========================================
+
+  function initVisualizer() {
+    const container = document.querySelector('#synth-visualizer');
+    if (!container) return;
+
+    const barCount = 20;
+    const bars = [];
+
+    container.innerHTML = '';
+
+    for (let i = 0; i < barCount; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'visualizer-bar';
+      container.appendChild(bar);
+      bars.push(bar);
+    }
+
+    function animate() {
+      const signals = synthPanels
+        .map((data) => data.analyser)
+        .filter(Boolean)
+        .map((analyser) => analyser.getValue());
+
+      bars.forEach((bar, index) => {
+        let amplitude = 0;
+
+        signals.forEach((signal) => {
+          const start = Math.floor((index / barCount) * signal.length);
+
+          const end = Math.max(
+            start + 1,
+            Math.floor(((index + 1) / barCount) * signal.length),
+          );
+
+          let peak = 0;
+
+          for (let i = start; i < end && i < signal.length; i++) {
+            peak = Math.max(peak, Math.abs(signal[i] || 0));
+          }
+
+          amplitude = Math.max(amplitude, peak);
+        });
+
+        const height = 10 + Math.min(90, Math.pow(amplitude, 0.7) * 200);
+
+        bar.style.height = `${height}%`;
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  }
+
+  // ==========================================
   // ОБЩАЯ ИНИЦИАЛИЗАЦИЯ
   // ==========================================
 
@@ -1518,6 +1471,7 @@
     initSynths();
     initModulationAndRandomizer();
     initDrumMachine();
+    initVisualizer();
   }
 
   if (document.readyState === 'loading') {
